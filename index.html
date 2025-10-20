@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Магазин автозапчастей</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            padding-bottom: 80px;
+        }
+
+        .header {
+            background: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            padding: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid var(--tg-theme-hint-color, #e0e0e0);
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            background: var(--tg-theme-button-color, #3390ec);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .tab:active {
+            opacity: 0.7;
+        }
+
+        .tab.active {
+            background: var(--tg-theme-button-color, #2481cc);
+        }
+
+        .content {
+            padding: 16px;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .product-card {
+            background: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .product-card:active {
+            transform: scale(0.98);
+        }
+
+        .product-image {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+            background: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+        }
+
+        .product-info {
+            padding: 12px;
+        }
+
+        .product-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .product-price {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--tg-theme-button-color, #3390ec);
+            margin-top: 8px;
+        }
+
+        .cart-item {
+            background: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .cart-item-image {
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            background: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            flex-shrink: 0;
+        }
+
+        .cart-item-info {
+            flex: 1;
+        }
+
+        .cart-item-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .cart-item-price {
+            color: var(--tg-theme-hint-color, #999);
+            font-size: 14px;
+        }
+
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .quantity-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: var(--tg-theme-button-color, #3390ec);
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .quantity-btn:active {
+            opacity: 0.7;
+        }
+
+        .quantity {
+            font-weight: 600;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .cart-total {
+            background: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 16px;
+            position: sticky;
+            bottom: 16px;
+        }
+
+        .cart-total-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .checkout-btn {
+            width: 100%;
+            padding: 16px;
+            background: var(--tg-theme-button-color, #3390ec);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 12px;
+            cursor: pointer;
+        }
+
+        .checkout-btn:active {
+            opacity: 0.8;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--tg-theme-hint-color, #e0e0e0);
+            border-radius: 8px;
+            background: var(--tg-theme-secondary-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            font-size: 16px;
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--tg-theme-button-color, #3390ec);
+        }
+
+        .payment-methods {
+            display: flex;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .payment-method {
+            flex: 1;
+            padding: 16px;
+            background: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .payment-method.selected {
+            border-color: var(--tg-theme-button-color, #3390ec);
+            background: var(--tg-theme-button-color, #3390ec);
+            color: white;
+        }
+
+        .payment-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--tg-theme-hint-color, #999);
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .order-summary {
+            background: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--tg-theme-hint-color, #e0e0e0);
+        }
+
+        .summary-row:last-child {
+            border-bottom: none;
+            font-weight: 700;
+            font-size: 18px;
+            margin-top: 8px;
+        }
+
+        .admin-panel {
+            padding: 16px;
+        }
+
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--tg-theme-button-color, #3390ec);
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: var(--tg-theme-hint-color, #999);
+            margin-top: 4px;
+        }
+
+        .order-card {
+            background: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .order-id {
+            font-weight: 700;
+        }
+
+        .order-status {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-new {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-paid {
+            background: #d1fae5;
+            color: #065f46;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔧 Магазин автозапчастей</h1>
+        <div class="tabs">
+            <button class="tab active" onclick="showScreen('catalog')">📦 Каталог</button>
+            <button class="tab" onclick="showScreen('cart')">🛒 Корзина <span id="cart-count"></span></button>
+            <button class="tab" id="admin-tab" style="display:none" onclick="showScreen('admin')">👨‍💼 Админ</button>
+        </div>
+    </div>
+
+    <div class="content">
+        <!-- Экран каталога -->
+        <div id="catalog" class="screen active">
+            <div class="product-grid" id="product-grid"></div>
+        </div>
+
+        <!-- Экран корзины -->
+        <div id="cart" class="screen">
+            <div id="cart-items"></div>
+            <div id="cart-empty" class="empty-state">
+                <div class="empty-icon">🛒</div>
+                <h3>Корзина пуста</h3>
+                <p>Добавьте товары из каталога</p>
+            </div>
+        </div>
+
+        <!-- Экран оформления заказа -->
+        <div id="checkout" class="screen">
+            <h2 style="margin-bottom: 20px;">Оформление заказа</h2>
+            
+            <div class="order-summary" id="order-summary"></div>
+
+            <div class="form-group">
+                <label class="form-label">Город</label>
+                <select class="form-select" id="city">
+                    <option value="">Выберите город</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Отделение Новой Почты / Укрпочты</label>
+                <input type="text" class="form-input" id="branch" placeholder="Номер отделения">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Имя</label>
+                <input type="text" class="form-input" id="firstname" placeholder="Ваше имя">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Фамилия</label>
+                <input type="text" class="form-input" id="lastname" placeholder="Ваша фамилия">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Номер телефона</label>
+                <input type="tel" class="form-input" id="phone" placeholder="+380">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Способ оплаты</label>
+                <div class="payment-methods">
+                    <div class="payment-method" onclick="selectPayment('cash')">
+                        <div class="payment-icon">💵</div>
+                        <div>Наложенный платеж</div>
+                    </div>
+                    <div class="payment-method" onclick="selectPayment('card')">
+                        <div class="payment-icon">💳</div>
+                        <div>Оплата картой</div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="checkout-btn" onclick="completeOrder()">Оформить заказ</button>
+        </div>
+
+        <!-- Админ панель -->
+        <div id="admin" class="screen">
+            <div class="admin-stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="total-orders">0</div>
+                    <div class="stat-label">Всего заказов</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="total-revenue">0₴</div>
+                    <div class="stat-label">Выручка</div>
+                </div>
+            </div>
+            <h3 style="margin-bottom: 16px;">Последние заказы</h3>
+            <div id="orders-list"></div>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация Telegram Web App
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.ready();
+
+        // ID администратора - ЗАМЕНИТЕ НА СВОЙ!
+        const ADMIN_ID = 123456789;
+
+        // Проверка админа
+        const userId = tg.initDataUnsafe?.user?.id;
+        if (userId === ADMIN_ID) {
+            document.getElementById('admin-tab').style.display = 'block';
+        }
+
+        // Товары (в реальном приложении загружаются с сервера)
+        const products = [
+            { id: 1, name: 'Тормозные колодки', description: 'Передние', price: 850, icon: '🔧', stock: 50 },
+            { id: 2, name: 'Масляный фильтр', description: 'Универсальный', price: 120, icon: '🛢️', stock: 100 },
+            { id: 3, name: 'Свечи зажигания', description: 'Комплект 4 шт', price: 320, icon: '⚡', stock: 75 },
+            { id: 4, name: 'Воздушный фильтр', description: 'Для легковых авто', price: 250, icon: '🌪️', stock: 60 },
+            { id: 5, name: 'Тормозные диски', description: 'Пара', price: 1500, icon: '💿', stock: 30 },
+            { id: 6, name: 'Аккумулятор', description: '60Ah', price: 2200, icon: '🔋', stock: 20 }
+        ];
+
+        // Города Украины
+        const cities = [
+            'Киев', 'Харьков', 'Одесса', 'Днепр', 'Донецк', 'Запорожье',
+            'Львов', 'Кривой Рог', 'Николаев', 'Мариуполь', 'Винница',
+            'Херсон', 'Полтава', 'Чернигов', 'Черкассы', 'Житомир',
+            'Сумы', 'Хмельницкий', 'Черновцы', 'Ровно', 'Кропивницкий',
+            'Ивано-Франковск', 'Кременчуг', 'Тернополь', 'Луцк', 'Белая Церковь'
+        ];
+
+        // Корзина
+        let cart = {};
+        let orders = [];
+        let selectedPayment = null;
+
+        // Инициализация
+        function init() {
+            renderProducts();
+            renderCityOptions();
+            updateCartCount();
+            loadOrders();
+        }
+
+        // Отрисовка товаров
+        function renderProducts() {
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = products.map(product => `
+                <div class="product-card" onclick="addToCart(${product.id})">
+                    <div class="product-image">${product.icon}</div>
+                    <div class="product-info">
+                        <div class="product-name">${product.name}</div>
+                        <div style="font-size: 12px; color: #999;">${product.description}</div>
+                        <div class="product-price">${product.price} ₴</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Добавить в корзину
+        function addToCart(productId) {
+            if (cart[productId]) {
+                cart[productId]++;
+            } else {
+                cart[productId] = 1;
+            }
+            updateCartCount();
+            tg.showAlert('✅ Товар добавлен в корзину!');
+        }
+
+        // Обновить счетчик корзины
+        function updateCartCount() {
+            const count = Object.values(cart).reduce((a, b) => a + b, 0);
+            document.getElementById('cart-count').textContent = count > 0 ? `(${count})` : '';
+        }
+
+        // Показать экран
+        function showScreen(screenName) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            
+            document.getElementById(screenName).classList.add('active');
+            event.target.classList.add('active');
+
+            if (screenName === 'cart') {
+                renderCart();
+            } else if (screenName === 'admin') {
+                renderAdmin();
+            }
+        }
+
+        // Отрисовка корзины
+        function renderCart() {
+            const cartItems = document.getElementById('cart-items');
+            const cartEmpty = document.getElementById('cart-empty');
+            
+            const items = Object.keys(cart);
+            
+            if (items.length === 0) {
+                cartItems.innerHTML = '';
+                cartEmpty.style.display = 'block';
+                return;
+            }
+
+            cartEmpty.style.display = 'none';
+            
+            let total = 0;
+            let html = '';
+            
+            items.forEach(productId => {
+                const product = products.find(p => p.id == productId);
+                const quantity = cart[productId];
+                const itemTotal = product.price * quantity;
+                total += itemTotal;
+                
+                html += `
+                    <div class="cart-item">
+                        <div class="cart-item-image">${product.icon}</div>
+                        <div class="cart-item-info">
+                            <div class="cart-item-name">${product.name}</div>
+                            <div class="cart-item-price">${product.price} ₴ × ${quantity} = ${itemTotal} ₴</div>
+                            <div class="quantity-controls">
+                                <button class="quantity-btn" onclick="changeQuantity(${productId}, -1)">−</button>
+                                <span class="quantity">${quantity}</span>
+                                <button class="quantity-btn" onclick="changeQuantity(${productId}, 1)">+</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += `
+                <div class="cart-total">
+                    <div class="cart-total-row">
+                        <span>Итого:</span>
+                        <span>${total} ₴</span>
+                    </div>
+                    <button class="checkout-btn" onclick="goToCheckout()">Оформить заказ</button>
+                </div>
+            `;
+            
+            cartItems.innerHTML = html;
+        }
+
+        // Изменить количество
+        function changeQuantity(productId, delta) {
+            cart[productId] += delta;
+            if (cart[productId] <= 0) {
+                delete cart[productId];
+            }
+            updateCartCount();
+            renderCart();
+        }
+
+        // Перейти к оформлению
+        function goToCheckout() {
+            if (Object.keys(cart).length === 0) {
+                tg.showAlert('Корзина пуста!');
+                return;
+            }
+
+            showScreen('checkout');
+            renderOrderSummary();
+        }
+
+        // Отрисовка итогов заказа
+        function renderOrderSummary() {
+            let total = 0;
+            let html = '<h3 style="margin-bottom: 12px;">Ваш заказ:</h3>';
+            
+            Object.keys(cart).forEach(productId => {
+                const product = products.find(p => p.id == productId);
+                const quantity = cart[productId];
+                const itemTotal = product.price * quantity;
+                total += itemTotal;
+                
+                html += `
+                    <div class="summary-row">
+                        <span>${product.name} × ${quantity}</span>
+                        <span>${itemTotal} ₴</span>
+                    </div>
+                `;
+            });
+            
+            html += `
+                <div class="summary-row">
+                    <span><strong>Итого:</strong></span>
+                    <span><strong>${total} ₴</strong></span>
+                </div>
+            `;
+            
+            document.getElementById('order-summary').innerHTML = html;
+        }
+
+        // Заполнить города
+        function renderCityOptions() {
+            const select = document.getElementById('city');
+            select.innerHTML = '<option value="">Выберите город</option>' +
+                cities.map(city => `<option value="${city}">${city}</option>`).join('');
+        }
+
+        // Выбор способа оплаты
+        function selectPayment(method) {
+            selectedPayment = method;
+            document.querySelectorAll('.payment-method').forEach(el => {
+                el.classList.remove('selected');
+            });
+            event.target.closest('.payment-method').classList.add('selected');
+        }
+
+        // Завершить заказ
+        function completeOrder() {
+            const city = document.getElementById('city').value;
+            const branch = document.getElementById('branch').value;
+            const firstname = document.getElementById('firstname').value;
+            const lastname = document.getElementById('lastname').value;
+            const phone = document.getElementById('phone').value;
+
+            if (!city || !branch || !firstname || !lastname || !phone || !selectedPayment) {
+                tg.showAlert('❌ Заполните все поля!');
+                return;
+            }
+
+            let total = 0;
+            const items = Object.keys(cart).map(productId => {
+                const product = products.find(p => p.id == productId);
+                const quantity = cart[productId];
+                const itemTotal = product.price * quantity;
+                total += itemTotal;
+                return {
+                    productId,
+                    name: product.name,
+                    quantity,
+                    price: product.price,
+                    total: itemTotal
+                };
+            });
+
+            const order = {
+                id: orders.length + 1,
+                userId,
+                items,
+                total,
+                city,
+                branch,
+                firstname,
+                lastname,
+                phone,
+                payment: selectedPayment,
+                status: selectedPayment === 'cash' ? 'Новый' : 'Ожидает оплаты',
+                date: new Date().toLocaleString('ru-RU')
+            };
+
+            orders.push(order);
+            saveOrders();
+
+            // Отправка данных боту
+            sendOrderToBot(order);
+
+            // Если оплата картой - открыть Portmone
+            if (selectedPayment === 'card') {
+                openPortmonePayment(order);
+            }
+
+            tg.showAlert('✅ Заказ оформлен! Ожидайте звонка.');
+            
+            // Очистить корзину
+            cart = {};
+            updateCartCount();
+            showScreen('catalog');
+        }
+
+        // Отправка заказа боту
+        function sendOrderToBot(order) {
+            const message = `🔔 НОВЫЙ ЗАКАЗ #${order.id}\n\n` +
+                `👤 ${order.firstname} ${order.lastname}\n` +
+                `📞 ${order.phone}\n\n` +
+                `📦 Товары:\n${order.items.map(i => `  • ${i.name} × ${i.quantity} - ${i.total}₴`).join('\n')}\n\n` +
+                `💰 Сумма: ${order.total}₴\n` +
+                `💳 Оплата: ${order.payment === 'cash' ? 'Наложенный платеж' : 'Картой'}\n\n` +
+                `📍 ${order.city}, отделение ${order.branch}\n` +
+                `⏰ ${order.date}`;
+
+            tg.sendData(JSON.stringify({
+                type: 'new_order',
+                order,
+                message
+            }));
+        }
+
+        // Открыть оплату Portmone
+        function openPortmonePayment(order) {
+            const payeeId = 'YOUR_PORTMONE_PAYEE_ID'; // ЗАМЕНИТЕ!
+            const url = `https://www.portmone.com.ua/gateway/?` +
+                `payee_id=${payeeId}` +
+                `&shop_order_number=${order.id}` +
+                `&bill_amount=${order.total}` +
+                `&description=Заказ ${order.id}` +
+                `&success_url=https://t.me/your_bot` +
+                `&failure_url=https://t.me/your_bot` +
+                `&lang=ru`;
+            
+            tg.openLink(url);
+        }
+
+        // Админ панель
+        function renderAdmin() {
+            const totalOrders = orders.length;
+            const totalRevenue = orders.reduce((sum, o) => sum + o.total, 0);
+            
+            document.getElementById('total-orders').textContent = totalOrders;
+            document.getElementById('total-revenue').textContent = totalRevenue + '₴';
+
+            const ordersList = document.getElementById('orders-list');
+            ordersList.innerHTML = orders.slice().reverse().map(order => `
+                <div class="order-card">
+                    <div class="order-header">
+                        <span class="order-id">Заказ #${order.id}</span>
+                        <span class="order-status ${order.status === 'Новый' ? 'status-new' : 'status-paid'}">${order.status}</span>
+                    </div>
+                    <div style="font-size: 14px; color: #666;">
+                        <div>👤 ${order.firstname} ${order.lastname}</div>
+                        <div>📞 ${order.phone}</div>
+                        <div>📍 ${order.city}, отделение ${order.branch}</div>
+                        <div>💰 ${order.total}₴ (${order.payment === 'cash' ? 'Наложенный платеж' : 'Картой'})</div>
+                        <div style="margin-top: 8px;">⏰ ${order.date}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Сохранение заказов
+        function saveOrders() {
+            // В реальном приложении отправляем на сервер
+            console.log('Orders saved:', orders);
+        }
+
+        function loadOrders() {
+            // В реальном приложении загружаем с сервера
+            console.log('Orders loaded');
+        }
+
+        // Запуск
+        init();
+    </script>
+</body>
+</html>
